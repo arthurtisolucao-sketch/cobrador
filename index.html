@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Painel de Cobrança — FAST (Tempo Real)</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js">
+  <script src="xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- LOGIN / REGISTRO -->
+    <section id="authView" class="card visible">
+      <h1>Entrar</h1>
+      <p class="muted">Use seu e-mail e senha. Se não tiver conta, registre e aguarde aprovação do administrador.</p>
+
+      <form id="loginForm" class="grid-2">
+        <div class="field">
+          <label>E-mail</label>
+          <input type="email" id="loginEmail" required />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="loginPass" required />
+        </div>
+        <div class="field span-2">
+          <button type="submit" class="btn primary">Entrar</button>
+        </div>
+      </form>
+
+      <details class="tip">
+        <summary>Registrar novo usuário (Cobrador)</summary>
+        <form id="registerForm" class="grid-2">
+          <div class="field">
+            <label>E-mail</label>
+            <input type="email" id="regEmail" required />
+          </div>
+          <div class="field">
+            <label>Senha</label>
+            <input type="password" id="regPass" minlength="6" required />
+          </div>
+          <div class="field span-2">
+            <label>Nome de usuário</label>
+            <input type="text" id="regUsername" required />
+          </div>
+          <div class="field span-2">
+            <button type="submit" class="btn">Criar conta</button>
+          </div>
+          <p class="muted small">Admin define seu papel (cobrador/admin) depois.</p>
+        </form>
+      </details>
+    </section>
+
+    <!-- TOPO -->
+    <header id="topbar" class="topbar hidden">
+      <div class="left">
+        <h2 id="roleTitle">Painel</h2>
+      </div>
+      <div class="right">
+        <span id="welcomeUser" class="muted"></span>
+        <button id="exportBtn" class="btn">Exportar XLSX</button>
+        <button id="logoutBtn" class="btn danger">Sair</button>
+      </div>
+    </header>
+
+    <!-- ADMIN -->
+    <main id="adminView" class="hidden">
+      <div class="grid-2">
+        <section class="card">
+          <h3>Usuários</h3>
+          <div class="table-wrap">
+            <table id="usersTable">
+              <thead>
+                <tr>
+                  <th>E-mail</th>
+                  <th>Usuário</th>
+                  <th>Papel</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card">
+          <h3>Filtros & Exportação</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label>Cobrador</label>
+              <select id="filterCobrador"></select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button id="applyFilter" class="btn">Aplicar</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="card">
+        <h3>Todos os Sócios</h3>
+        <div class="table-wrap">
+          <table id="sociosAdminTable">
+            <thead>
+              <tr>
+                <th>Cobrador</th>
+                <th>Nome do Sócio</th>
+                <th>Contrato</th>
+                <th>Média Acordo Mensal</th>
+                <th>Taxa Obras</th>
+                <th>Diamond</th>
+                <th>Dual</th>
+                <th>Total Meiota</th>
+                <th>Pagamento Boleto</th>
+                <th>Vencimento</th>
+                <th>Fechamento Plantão</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- COBRADOR -->
+    <main id="cobradorView" class="hidden">
+      <section class="card">
+        <h3>Novo Sócio</h3>
+        <form id="socioForm" class="grid-3">
+          <input type="hidden" id="socioId" />
+          <div class="field"><label>Nome do Sócio</label><input id="nomeSocio" required /></div>
+          <div class="field"><label>Contrato</label><input id="contrato" required /></div>
+          <div class="field"><label>Média de Acordo Mensal</label><input type="number" step="0.01" id="mediaAcordoMensal" required /></div>
+          <div class="field"><label>Taxa de Obras</label><input type="number" step="0.01" id="taxaObras" /></div>
+          <div class="field"><label>Diamond</label><input type="number" step="0.01" id="diamond" /></div>
+          <div class="field"><label>Dual</label><input type="number" step="0.01" id="dual" /></div>
+          <div class="field"><label>Total Meiota</label><input type="number" step="0.01" id="totalMeiota" /></div>
+          <div class="field"><label>Pagamento Boleto</label>
+            <select id="pagamentoBoleto"><option>Não</option><option>Sim</option></select>
+          </div>
+          <div class="field"><label>Vencimento</label><input type="date" id="vencimento" /></div>
+          <div class="field"><label>Fechamento de Acordo no Plantão</label><input type="datetime-local" id="fechamentoPlantao" /></div>
+          <div class="field span-3">
+            <button type="submit" class="btn primary">Salvar Sócio</button>
+            <button type="button" id="resetSocioForm" class="btn">Limpar</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <h3>Meus Sócios</h3>
+        <div class="table-wrap">
+          <table id="sociosTable">
+            <thead>
+              <tr>
+                <th>Nome do Sócio</th><th>Contrato</th><th>Média Acordo Mensal</th><th>Taxa Obras</th>
+                <th>Diamond</th><th>Dual</th><th>Total Meiota</th><th>Pagamento Boleto</th>
+                <th>Vencimento</th><th>Fechamento Plantão</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <script type="module" src="app.fast.js" defer></script>
+</body>
+</html>
